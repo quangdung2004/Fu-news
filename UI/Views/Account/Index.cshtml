@@ -1,0 +1,361 @@
+﻿@{
+    ViewData["Title"] = "Account Management";
+}
+
+<div class="container py-4">
+
+    <!-- Header -->
+    <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3 mb-4">
+        <div>
+            <h2 class="mb-1 fw-bold">Account Management</h2>
+            <div class="text-muted small">Manage staff/lecturer accounts, search, filter and edit quickly.</div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button class="btn btn-success px-3" onclick="showCreateModal()">
+                <i class="bi bi-person-plus me-1"></i> Create New Account
+            </button>
+        </div>
+    </div>
+
+    <!-- Alerts -->
+    <div id="alertContainer" class="mb-3"></div>
+
+    <!-- Filters -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-lg-5">
+                    <label class="form-label small text-muted mb-1">Search</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                        <input type="text" id="searchInput" class="form-control"
+                               placeholder="Search by name or email..." onkeyup="applyFilters()">
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-4 col-lg-2">
+                    <label class="form-label small text-muted mb-1">Role</label>
+                    <select id="roleFilter" class="form-select" onchange="applyFilters()">
+                        <option value="">All Roles</option>
+                        <option value="Staff">Staff</option>
+                        <option value="Lecturer">Lecturer</option>
+                    </select>
+                </div>
+
+                <div class="col-12 col-md-4 col-lg-2">
+                    <label class="form-label small text-muted mb-1">Page size</label>
+                    <select id="pageSize" class="form-select" onchange="applyFilters()">
+                        <option value="5">5 / page</option>
+                        <option value="10" selected>10 / page</option>
+                        <option value="20">20 / page</option>
+                    </select>
+                </div>
+
+                <div class="col-12 col-md-4 col-lg-3">
+                    <label class="form-label small text-muted mb-1">Sort</label>
+                    <select id="sortOrder" class="form-select" onchange="applyFilters()">
+                        <option value="id_asc">ID (Ascending)</option>
+                        <option value="name_asc">Name (A → Z)</option>
+                    </select>
+                </div>
+            </div>
+
+            <hr class="my-3">
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+                <div class="small text-muted">
+                    Tip: Use search + role filter to narrow quickly.
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm"
+                            onclick="document.getElementById('searchInput').value=''; document.getElementById('roleFilter').value=''; document.getElementById('sortOrder').value='id_asc'; document.getElementById('pageSize').value='10'; applyFilters();">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+            <div class="fw-semibold">Accounts</div>
+            <div class="small text-muted" id="paginationInfo"></div>
+        </div>
+
+        <div class="card-body pt-0">
+            <div class="table-responsive">
+                <table class="table align-middle table-hover mb-0">
+                    <thead class="table-light position-sticky top-0" style="z-index:1;">
+                        <tr>
+                            <th style="width: 90px;">ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th style="width: 140px;">Role</th>
+                            <th class="text-end" style="width: 180px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="accountTableBody">
+                        <tr><td colspan="5" class="text-center py-5 text-muted">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mt-3">
+                <div class="small text-muted">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Click page numbers to navigate
+                </div>
+                <ul class="pagination pagination-sm mb-0" id="paginationControls"></ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Account Modal -->
+<div class="modal fade" id="accountModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-0 pb-0">
+                <div>
+                    <h5 class="modal-title fw-bold" id="modalTitle">Create Account</h5>
+                    <div class="small text-muted">Fill in details and save changes.</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body pt-3">
+                <form id="accountForm">
+                    <input type="hidden" id="accountId">
+
+                    <div class="mb-3">
+                        <label for="accountName" class="form-label">Full Name</label>
+                        <input type="text" class="form-control" id="accountName" placeholder="e.g., Nguyen Van A" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="accountEmail" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="accountEmail" placeholder="name@domain.com" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="accountPassword" class="form-label">Password</label>
+                        <input type="password" class="form-control" id="accountPassword" placeholder="••••••••" required>
+                        <div class="form-text">
+                            When editing, you can leave this empty if your API supports “keep old password”.
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label for="accountRole" class="form-label">Role</label>
+                        <select class="form-select" id="accountRole" required>
+                            <option value="1">Staff</option>
+                            <option value="2">Lecturer</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary px-3" id="saveBtn" onclick="saveAccount()">
+                    <i class="bi bi-save me-1"></i> Save changes
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let allAccounts = [];
+        let filteredAccounts = [];
+        let currentPage = 1;
+        let accountModal;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            accountModal = new bootstrap.Modal(document.getElementById('accountModal'));
+            loadAccounts();
+        });
+
+        async function loadAccounts() {
+            try {
+                const response = await fetch('/Account/ApiList');
+                const result = await response.json();
+                if (response.ok && result.success) {
+                    allAccounts = result.data;
+                    applyFilters();
+                } else {
+                    showAlert(result.message || 'Failed to load accounts', 'danger');
+                }
+            } catch (error) { showAlert('Could not connect to API', 'danger'); }
+        }
+
+        function applyFilters() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const role = document.getElementById('roleFilter').value;
+            const sort = document.getElementById('sortOrder').value;
+
+            filteredAccounts = allAccounts.filter(acc => {
+                const matchesSearch = (acc.name && acc.name.toLowerCase().includes(search)) ||
+                                    (acc.email && acc.email.toLowerCase().includes(search));
+                const matchesRole = !role || acc.role === role;
+                return matchesSearch && matchesRole;
+            });
+
+            filteredAccounts.sort((a, b) => {
+                if (sort === 'id_asc') return a.id - b.id;
+                if (sort === 'name_asc') return (a.name || '').localeCompare(b.name || '');
+                return 0;
+            });
+
+            currentPage = 1;
+            renderTable();
+        }
+
+        function renderTable() {
+            const pageSize = parseInt(document.getElementById('pageSize').value);
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, filteredAccounts.length);
+            const pagedItems = filteredAccounts.slice(startIndex, endIndex);
+
+            const tbody = document.getElementById('accountTableBody');
+            if (filteredAccounts.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-5 text-muted">No accounts found.</td></tr>';
+                document.getElementById('paginationInfo').innerText = '';
+                document.getElementById('paginationControls').innerHTML = '';
+                return;
+            }
+
+            tbody.innerHTML = pagedItems.map(acc => `
+                <tr>
+                    <td class="text-muted">#${acc.id}</td>
+                    <td>
+                        <div class="fw-semibold">${acc.name ?? ''}</div>
+                        <div class="small text-muted d-md-none">${acc.email ?? ''}</div>
+                    </td>
+                    <td class="d-none d-md-table-cell">${acc.email ?? ''}</td>
+                    <td>
+                        <span class="badge rounded-pill ${acc.role === 'Staff' ? 'bg-primary' : 'bg-info text-dark'}">
+                            ${acc.role}
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-primary me-1" onclick="showEditModal(${acc.id})">
+                            <i class="bi bi-pencil-square me-1"></i> Edit
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteAccount(${acc.id})">
+                            <i class="bi bi-trash me-1"></i> Delete
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+
+            document.getElementById('paginationInfo').innerText =
+                `Showing ${startIndex + 1} to ${endIndex} of ${filteredAccounts.length} accounts`;
+
+            renderPagination(Math.ceil(filteredAccounts.length / pageSize));
+        }
+
+        function renderPagination(totalPages) {
+            const controls = document.getElementById('paginationControls');
+            controls.innerHTML = '';
+            if (totalPages <= 1) return;
+
+            controls.innerHTML += `<li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                <a class="page-link" href="#" onclick="changePage(${currentPage - 1})">Prev</a></li>`;
+
+            for(let i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) {
+                    controls.innerHTML += `<li class="page-item ${i === currentPage ? 'active' : ''}">
+                        <a class="page-link" href="#" onclick="changePage(${i})">${i}</a></li>`;
+                }
+            }
+
+            controls.innerHTML += `<li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+                <a class="page-link" href="#" onclick="changePage(${currentPage + 1})">Next</a></li>`;
+        }
+
+        function changePage(p) { currentPage = p; renderTable(); }
+
+        function showCreateModal() {
+            document.getElementById('modalTitle').innerText = 'Create Account';
+            document.getElementById('accountId').value = '';
+            document.getElementById('accountForm').reset();
+            document.getElementById('accountPassword').required = true;
+            accountModal.show();
+        }
+
+        async function showEditModal(id) {
+            try {
+                const response = await fetch(`/Account/ApiDetail?id=${id}`);
+                const result = await response.json();
+                if (result.success) {
+                    const acc = result.data;
+                    document.getElementById('modalTitle').innerText = 'Edit Account';
+                    document.getElementById('accountId').value = acc.id;
+                    document.getElementById('accountName').value = acc.name;
+                    document.getElementById('accountEmail').value = acc.email;
+                    document.getElementById('accountPassword').value = acc.password || '';
+                    document.getElementById('accountRole').value = acc.role;
+                    document.getElementById('accountPassword').required = false;
+                    accountModal.show();
+                }
+            } catch (error) { showAlert('Error loading account', 'danger'); }
+        }
+
+        async function saveAccount() {
+            const id = document.getElementById('accountId').value;
+            let data;
+            if (id) {
+                data = {
+                    id: parseInt(id),
+                    name: document.getElementById('accountName').value,
+                    email: document.getElementById('accountEmail').value,
+                    password: document.getElementById('accountPassword').value,
+                    role: parseInt(document.getElementById('accountRole').value)
+                };
+            } else {
+                data = {
+                    accountName: document.getElementById('accountName').value,
+                    accountEmail: document.getElementById('accountEmail').value,
+                    accountPassword: document.getElementById('accountPassword').value,
+                    accountRole: parseInt(document.getElementById('accountRole').value)
+                };
+            }
+
+            try {
+                const url = id ? '/Account/ApiUpdate' : '/Account/ApiCreate';
+                const response = await fetch(url, {
+                    method: id ? 'PUT' : 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                if (result.success) { accountModal.hide(); showAlert(result.message, 'success'); loadAccounts(); }
+                else { showAlert(result.message, 'danger'); }
+            } catch (error) { showAlert('Error saving account', 'danger'); }
+        }
+
+        async function deleteAccount(id) {
+            if (!confirm('Are you sure?')) return;
+            try {
+                const response = await fetch(`/Account/ApiDelete?id=${id}`, {
+                    method: 'DELETE'
+                });
+                const result = await response.json();
+                if (result.success) { showAlert(result.message, 'success'); loadAccounts(); }
+                else { showAlert(result.message, 'danger'); }
+            } catch (error) { showAlert('Error deleting account', 'danger'); }
+        }
+
+        function showAlert(message, type) {
+            const container = document.getElementById('alertContainer');
+            container.innerHTML = `<div class="alert alert-${type} alert-dismissible fade show">
+                ${message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`;
+            setTimeout(() => { if(container.querySelector('.alert')) container.innerHTML = ''; }, 3000);
+        }
+    </script>
+}

@@ -1,0 +1,24 @@
+{
+  "TotalActive": 7,
+  "TotalInactive": 1,
+  "ByCategory": [
+    {
+      "Key": "Academic news",
+      "Count": 7
+    },
+    {
+      "Key": "Student Affairs",
+      "Count": 1
+    }
+  ],
+  "ByAuthor": [
+    {
+      "Key": "Unknown",
+      "Count": 3
+    },
+    {
+      "Key": "Dung",
+      "Count": 5
+    }
+  ]
+}

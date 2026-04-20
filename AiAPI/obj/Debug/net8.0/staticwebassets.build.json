@@ -1,0 +1,12 @@
+{
+  "Version": 1,
+  "Hash": "gTXkPu4vmZlYSY2GvMV0n2QDSM5pr6jApUzbR5nlwE4=",
+  "Source": "AiAPI",
+  "BasePath": "_content/AiAPI",
+  "Mode": "Default",
+  "ManifestType": "Build",
+  "ReferencedProjectsConfiguration": [],
+  "DiscoveryPatterns": [],
+  "Assets": [],
+  "Endpoints": []
+}

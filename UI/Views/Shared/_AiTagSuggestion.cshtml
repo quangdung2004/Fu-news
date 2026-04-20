@@ -1,0 +1,198 @@
+@*
+    =============================================================================
+    Partial: _AiTagSuggestion.cshtml
+    Purpose: AI Tag Suggestion — khi bấm "Suggest Tags", tự động add tag vào
+             <select> luôn (không cần click từng badge).
+    Requires: Parent form có:
+             - textarea id="NewsContent"
+             - <select multiple> name="TagIds" id="TagIds"
+    =============================================================================
+*@
+
+<!-- ── AI Tag Suggestion Section ── -->
+<div class="card border-info mb-3" id="aiTagSuggestionCard">
+    <div class="card-header bg-info bg-opacity-10 d-flex justify-content-between align-items-center">
+        <span>
+            <i class="bi bi-stars"></i> <strong>AI Tag Suggestion</strong>
+        </span>
+        <button type="button" class="btn btn-sm btn-outline-info" id="btnSuggestTags">
+            <i class="bi bi-magic"></i> Suggest Tags
+        </button>
+    </div>
+    <div class="card-body py-2">
+        <!-- Loading -->
+        <div id="aiLoading" class="text-center d-none py-2">
+            <div class="spinner-border spinner-border-sm text-info" role="status"></div>
+            <span class="ms-2 text-muted">Analyzing content...</span>
+        </div>
+
+        <!-- Error -->
+        <div id="aiError" class="alert alert-danger alert-dismissible fade show d-none mb-0 py-2" role="alert">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span id="aiErrorMsg"></span>
+            <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- Result message (shown after auto-add) -->
+        <div id="aiResult" class="d-none py-1">
+            <div id="aiResultSuccess" class="d-none">
+                <i class="bi bi-check-circle-fill text-success"></i>
+                <span id="aiResultMsg" class="text-success fw-semibold"></span>
+            </div>
+            <div id="aiAddedTags" class="d-flex flex-wrap gap-1 mt-2"></div>
+            <div id="aiNotFoundTags" class="mt-1 d-none">
+                <small class="text-warning">
+                    <i class="bi bi-exclamation-circle"></i>
+                    <span id="aiNotFoundMsg"></span>
+                </small>
+            </div>
+        </div>
+
+        <!-- Idle -->
+        <div id="aiIdleState" class="text-muted small py-1">
+            <i class="bi bi-info-circle"></i>
+            Enter content above, then click <strong>"Suggest Tags"</strong> to auto-select tags.
+        </div>
+    </div>
+</div>
+
+<style>
+    .ai-added-badge {
+        font-size: 0.8rem;
+        padding: 0.3em 0.6em;
+    }
+    .ai-conf {
+        font-size: 0.65rem;
+        opacity: 0.7;
+        margin-left: 3px;
+    }
+</style>
+
+<script>
+(function () {
+    'use strict';
+
+    const btnSuggest  = document.getElementById('btnSuggestTags');
+    const loadingEl   = document.getElementById('aiLoading');
+    const errorEl     = document.getElementById('aiError');
+    const errorMsgEl  = document.getElementById('aiErrorMsg');
+    const resultEl    = document.getElementById('aiResult');
+    const resultSucc  = document.getElementById('aiResultSuccess');
+    const resultMsg   = document.getElementById('aiResultMsg');
+    const addedTagsEl = document.getElementById('aiAddedTags');
+    const notFoundEl  = document.getElementById('aiNotFoundTags');
+    const notFoundMsg = document.getElementById('aiNotFoundMsg');
+    const idleEl      = document.getElementById('aiIdleState');
+
+    const contentField = document.getElementById('NewsContent')
+                      || document.querySelector('textarea[name="NewsContent"]');
+    const tagSelect    = document.getElementById('TagIds')
+                      || document.querySelector('select[name="TagIds"]');
+
+    btnSuggest.addEventListener('click', async function () {
+        const content = contentField?.value?.trim();
+        if (!content) {
+            showError('Please enter article content first.');
+            return;
+        }
+
+        // Loading state
+        hideAll();
+        loadingEl.classList.remove('d-none');
+        btnSuggest.disabled = true;
+        btnSuggest.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Analyzing...';
+
+        try {
+            const resp = await fetch('/NewsArticle/SuggestTags', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content })
+            });
+            const data = await resp.json();
+
+            if (!data.success) {
+                showError(data.message || 'Suggest failed.');
+                return;
+            }
+
+            const suggestions = data.data || [];
+            if (suggestions.length === 0) {
+                showError('No tag suggestions for this content.');
+                return;
+            }
+
+            // ── Auto-add suggested tags to <select> ──
+            const added = [];
+            const notFound = [];
+
+            suggestions.forEach(function (item) {
+                const matched = matchAndSelect(item.tag);
+                if (matched) {
+                    added.push({ tag: item.tag, confidence: item.confidence });
+                } else {
+                    notFound.push(item.tag);
+                }
+            });
+
+            // Show result
+            hideAll();
+            resultEl.classList.remove('d-none');
+
+            if (added.length > 0) {
+                resultSucc.classList.remove('d-none');
+                resultMsg.textContent = added.length + ' tag(s) auto-selected:';
+
+                addedTagsEl.innerHTML = '';
+                added.forEach(function (a) {
+                    const pct = Math.round(a.confidence * 100);
+                    const badge = document.createElement('span');
+                    badge.className = 'badge bg-success ai-added-badge';
+                    badge.innerHTML = '<i class="bi bi-check"></i> ' + a.tag +
+                        '<span class="ai-conf">(' + pct + '%)</span>';
+                    addedTagsEl.appendChild(badge);
+                });
+            }
+
+            if (notFound.length > 0) {
+                notFoundEl.classList.remove('d-none');
+                notFoundMsg.textContent = 'Not in tag list: ' + notFound.join(', ');
+            }
+
+        } catch (err) {
+            showError('Network error. Please try again.');
+        } finally {
+            btnSuggest.disabled = false;
+            btnSuggest.innerHTML = '<i class="bi bi-magic"></i> Suggest Tags';
+        }
+    });
+
+    // ── Find matching option in <select> and select it ──
+    function matchAndSelect(tagName) {
+        if (!tagSelect) return false;
+        const lower = tagName.trim().toLowerCase();
+        for (let i = 0; i < tagSelect.options.length; i++) {
+            if (tagSelect.options[i].text.trim().toLowerCase() === lower) {
+                tagSelect.options[i].selected = true;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function hideAll() {
+        loadingEl.classList.add('d-none');
+        errorEl.classList.add('d-none');
+        resultEl.classList.add('d-none');
+        resultSucc.classList.add('d-none');
+        notFoundEl.classList.add('d-none');
+        idleEl.classList.add('d-none');
+        addedTagsEl.innerHTML = '';
+    }
+
+    function showError(msg) {
+        hideAll();
+        errorMsgEl.textContent = msg;
+        errorEl.classList.remove('d-none');
+    }
+})();
+</script>

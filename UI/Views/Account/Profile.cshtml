@@ -1,0 +1,265 @@
+@using Microsoft.AspNetCore.Http
+@{
+    ViewData["Title"] = "My Profile";
+    var accessToken = Context.Session.GetString("ACCESS_TOKEN");
+}
+
+<div class="container py-4 py-lg-5">
+
+    <!-- Header -->
+    <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-2 mb-4">
+        <div>
+            <h2 class="mb-1 fw-bold"><i class="bi bi-person-circle me-2 text-primary"></i>My Profile</h2>
+            <div class="text-muted small">Update your personal information and manage account security.</div>
+        </div>
+    </div>
+
+    <div class="row g-4 justify-content-center">
+        <div class="col-12 col-xl-10">
+
+            <!-- Alert -->
+            <div id="alertContainer" class="mb-3"></div>
+
+            <div class="row g-4">
+                <!-- Left: Profile card -->
+                <div class="col-12 col-lg-5">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body p-4 p-lg-5">
+
+                            <!-- Profile Summary -->
+                            <div class="d-flex align-items-center gap-3 mb-4">
+                                <div class="rounded-circle d-flex align-items-center justify-content-center"
+                                     style="width:56px;height:56px;background:rgba(13,110,253,.1);">
+                                    <i class="bi bi-person-fill fs-3 text-primary"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="fw-semibold text-truncate" id="profileNamePreview">Your Account</div>
+                                    <div class="text-muted small text-truncate" id="profileEmailPreview">your@email.com</div>
+                                </div>
+                            </div>
+
+                            <!-- Readonly meta -->
+                            <div class="row g-3 mb-4">
+                                <div class="col-6">
+                                    <div class="small text-muted mb-1">Account ID</div>
+                                    <input type="text" id="accountId" class="form-control" disabled>
+                                </div>
+                                <div class="col-6">
+                                    <div class="small text-muted mb-1">Role</div>
+                                    <input type="text" id="accountRoleName" class="form-control" disabled>
+                                </div>
+                            </div>
+
+                            <div class="alert alert-light border small mb-0">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Your role and ID are managed by the system and can’t be changed here.
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Forms -->
+                <div class="col-12 col-lg-7">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body p-4 p-lg-5">
+
+                            <!-- Profile Info -->
+                            <div class="d-flex align-items-center justify-content-between mb-3">
+                                <h5 class="mb-0 fw-semibold">Personal Information</h5>
+                                <span class="badge rounded-pill bg-primary-subtle text-primary">Profile</span>
+                            </div>
+                            <hr class="mt-2 mb-4">
+
+                            <form id="profileForm" class="mb-4">
+                                <div class="row g-3">
+                                    <div class="col-12">
+                                        <label for="accountName" class="form-label">Account Name</label>
+                                        <input type="text" id="accountName" class="form-control form-control-lg"
+                                               placeholder="Enter your name" required
+                                               oninput="document.getElementById('profileNamePreview').innerText = this.value || 'Your Account'">
+                                    </div>
+                                    <div class="col-12">
+                                        <label for="accountEmail" class="form-label">Email address</label>
+                                        <div class="input-group input-group-lg">
+                                            <span class="input-group-text bg-white"><i class="bi bi-envelope"></i></span>
+                                            <input type="email" id="accountEmail" class="form-control"
+                                                   placeholder="Email" required
+                                                   oninput="document.getElementById('profileEmailPreview').innerText = this.value || 'your@email.com'">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-end mt-4">
+                                    <button type="submit" class="btn btn-primary px-4">
+                                        <i class="bi bi-save me-1"></i> Update Profile
+                                    </button>
+                                </div>
+                            </form>
+
+                            <!-- Security -->
+                            <div class="d-flex align-items-center justify-content-between mt-2 mb-3">
+                                <h5 class="mb-0 fw-semibold">Security</h5>
+                                <span class="badge rounded-pill bg-dark-subtle text-dark">Password</span>
+                            </div>
+                            <hr class="mt-2 mb-4">
+
+                            <form id="passwordForm">
+                                <div class="mb-3">
+                                    <label for="currentPassword" class="form-label">Current Password</label>
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-white"><i class="bi bi-lock"></i></span>
+                                        <input type="password" id="currentPassword" class="form-control" required>
+                                    </div>
+                                </div>
+
+                                <div class="row g-3">
+                                    <div class="col-12 col-md-6">
+                                        <label for="newPassword" class="form-label">New Password</label>
+                                        <input type="password" id="newPassword" class="form-control form-control-lg"
+                                               required minlength="8" maxlength="32">
+                                        <div class="form-text">Must be 8–32 characters.</div>
+                                    </div>
+                                    <div class="col-12 col-md-6">
+                                        <label for="confirmPassword" class="form-label">Confirm New Password</label>
+                                        <input type="password" id="confirmPassword" class="form-control form-control-lg" required>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-end mt-4">
+                                    <button type="submit" class="btn btn-dark px-4">
+                                        <i class="bi bi-shield-lock me-1"></i> Change Password
+                                    </button>
+                                </div>
+                            </form>
+
+                        </div>
+                    </div>
+
+                    <!-- Note -->
+                    <div class="small text-muted mt-3">
+                        <i class="bi bi-shield-check me-1"></i>
+                        Tip: Use a strong password with letters, numbers, and symbols.
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const API_BASE_URL = 'http://localhost:5039/api/accounts';
+        const ACCESS_TOKEN = '@accessToken';
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadProfile();
+        });
+
+        async function loadProfile() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/me`, {
+                    headers: { 'Authorization': `Bearer ${ACCESS_TOKEN}` }
+                });
+                const result = await response.json();
+                if (result.success) {
+                    const data = result.data;
+                    document.getElementById('accountId').value = data.id || '';
+                    document.getElementById('accountName').value = data.name || '';
+                    document.getElementById('accountEmail').value = data.email || '';
+
+                    // Update preview (UI only)
+                    const namePreview = document.getElementById('profileNamePreview');
+                    const emailPreview = document.getElementById('profileEmailPreview');
+                    if (namePreview) namePreview.innerText = data.name || 'Your Account';
+                    if (emailPreview) emailPreview.innerText = data.email || 'your@email.com';
+
+                    let roleText = 'Admin';
+                    if(data.role === 1) roleText = 'Staff';
+                    if(data.role === 2) roleText = 'Lecturer';
+                    document.getElementById('accountRoleName').value = roleText;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showAlert('Failed to load profile data', 'danger');
+            }
+        }
+
+        document.getElementById('profileForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                accountName: document.getElementById('accountName').value,
+                accountEmail: document.getElementById('accountEmail').value
+            };
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/me/profile`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${ACCESS_TOKEN}`
+                    },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('Profile updated successfully!', 'success');
+                } else {
+                    showAlert(result.message || 'Update failed', 'danger');
+                }
+            } catch (error) {
+                showAlert('Error connecting to server', 'danger');
+            }
+        });
+
+        document.getElementById('passwordForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const current = document.getElementById('currentPassword').value;
+            const next = document.getElementById('newPassword').value;
+            const confirm = document.getElementById('confirmPassword').value;
+
+            if (next !== confirm) {
+                showAlert('New passwords do not match', 'warning');
+                return;
+            }
+
+            const data = {
+                currentPassword: current,
+                newPassword: next,
+                confirmPassword: confirm
+            };
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/me/change-password`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${ACCESS_TOKEN}`
+                    },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('Password changed successfully!', 'success');
+                    e.target.reset();
+                } else {
+                    showAlert(result.message || 'Failed to change password', 'danger');
+                }
+            } catch (error) {
+                showAlert('Error connecting to server', 'danger');
+            }
+        });
+
+        function showAlert(message, type) {
+            const container = document.getElementById('alertContainer');
+            container.innerHTML = `
+                <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            `;
+            window.scrollTo(0, 0);
+        }
+    </script>
+}

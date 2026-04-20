@@ -1,0 +1,20 @@
+{
+  "TotalActive": 2,
+  "TotalInactive": 0,
+  "ByCategory": [
+    {
+      "Key": "Academic news",
+      "Count": 2
+    }
+  ],
+  "ByAuthor": [
+    {
+      "Key": "Unknown",
+      "Count": 1
+    },
+    {
+      "Key": "Dung",
+      "Count": 1
+    }
+  ]
+}
